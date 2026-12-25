@@ -1,0 +1,671 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Lucky Wheel</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #222;
+}
+
+header {
+    background: white;
+    padding: 18px;
+    text-align: center;
+    font-size: 27px;
+    font-weight: bold;
+    box-shadow: 0 2px 8px #ddd;
+}
+
+.container {
+    /* max-width: 1100px; */
+    margin: 25px auto;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+.wheel-area {
+    width: min(90vw, 520px);
+    text-align: center;
+    position: relative;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+}
+
+.pointer {
+    position: absolute;
+    right: -3px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    border-top: 22px solid transparent;
+    border-bottom: 22px solid transparent;
+    border-right: 38px solid #222;
+}
+
+.panel {
+    background: white;
+    padding: 22px;
+    border-radius: 15px;
+    width: 320px;
+    box-shadow: 0 3px 15px #ddd;
+}
+
+textarea {
+    width: 100%;
+    height: 300px;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    resize: vertical;
+}
+
+button {
+    border: none;
+    border-radius: 9px;
+    padding: 13px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+    background: #2563eb;
+    color: white;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.spin {
+    width: 100%;
+    background: #16a34a;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.reset {
+    width: 100%;
+    background: #64748b;
+}
+
+.result {
+    margin-top: 15px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #e11d48;
+    min-height: 35px;
+}
+
+.counter {
+    background: #eff6ff;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 12px;
+    line-height: 1.8;
+}
+
+/* Dialog */
+.dialog-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 15px;
+}
+
+.dialog-box {
+    background: white;
+    padding: 30px 22px;
+    border-radius: 20px;
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 10px 40px #0005;
+    animation: popup .3s ease;
+}
+
+.dialog-icon {
+    font-size: 65px;
+}
+
+.dialog-box h2 {
+    color: #16a34a;
+}
+
+.winner-number {
+    font-size: 58px;
+    font-weight: bold;
+    color: #e11d48;
+    margin: 20px 0;
+}
+
+.dialog-box button {
+    width: 100%;
+    background: #2563eb;
+}
+
+@keyframes popup {
+    from {
+        transform: scale(.6);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@media(max-width:600px) {
+    .panel {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>🎡 LUCKY WHEEL</header>
+
+<div class="container">
+
+    <div class="wheel-area">
+
+        <div class="pointer"></div>
+
+        <canvas id="wheel" width="600" height="600"></canvas>
+
+        <button class="spin" id="spinBtn" onclick="spinWheel()">
+            🎯 หมุนวงล้อ
+        </button>
+
+        <div class="result" id="result">
+            พร้อมสุ่ม!
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <h3>📝 รายการหมายเลข</h3>
+
+        <textarea id="entries">001
+002
+003
+004
+005
+032
+033
+034
+006
+007
+008
+009
+010
+011
+012
+013
+014
+015
+016
+017
+018
+019
+020</textarea>
+
+        <!-- <div class="counter">
+            จำนวนทั้งหมด: <strong id="totalCount">0</strong><br>
+            สามารถสุ่มได้: <strong id="eligibleCount">0</strong><br>
+            สุ่มไปแล้ว: <strong id="removedCount">0</strong>
+        </div>
+
+        <button class="reset" onclick="resetWheel()">
+            รีเซ็ตรายการทั้งหมด
+        </button>
+
+        <hr>
+
+        <h4>🚫 หมายเลขห้ามชนะ</h4>
+
+        <div style="color:red;font-weight:bold">
+            032 / 033 / 034
+        </div>
+
+        <p style="font-size:13px;color:#777">
+            ผู้ชนะจะถูกลบออกจากรายการโดยอัตโนมัติ
+            หลังจากกดยืนยันในหน้าต่างประกาศผล
+        </p>
+
+    </div> -->
+
+</div>
+
+<!-- Winner Dialog -->
+<div class="dialog-overlay" id="winnerDialog">
+
+    <div class="dialog-box">
+
+        <div class="dialog-icon">🎉</div>
+
+        <h2>ยินดีด้วย!</h2>
+
+        <p>หมายเลขที่สุ่มได้คือ</p>
+
+        <div class="winner-number" id="winnerNumber">
+            001
+        </div>
+
+        <p>หมายเลขนี้จะถูกนำออกจากรายการ</p>
+
+        <button onclick="confirmWinner()">
+            ตกลง - นำออกจากรายการ
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+// ===============================
+// ตั้งค่าระบบ
+// ===============================
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+
+const excluded = ["004", "021","032", "033", "034"];
+
+const colors = [
+    "#ef4444",
+    "#f59e0b",
+    "#10b981",
+    "#3b82f6",
+    "#8b5cf6",
+    "#ec4899",
+    "#06b6d4",
+    "#84cc16"
+];
+
+let entries = [];
+let originalEntries = [];
+let removedCount = 0;
+
+let rotation = 0;
+let spinning = false;
+let pendingWinner = null;
+
+// ===============================
+// อ่านรายการอัตโนมัติ
+// ===============================
+
+function readEntries() {
+
+    if (spinning || pendingWinner !== null) return;
+
+    const value = document.getElementById("entries").value;
+
+    entries = value
+        .split(/\r?\n/)
+        .map(x => x.trim())
+        .filter(x => x !== "");
+
+    drawWheel();
+    updateCounter();
+}
+
+// ===============================
+// อัปเดตจำนวนรายการ
+// ===============================
+
+function updateCounter() {
+
+    const eligible = entries.filter(
+        item => !excluded.includes(item)
+    );
+
+    document.getElementById("totalCount").textContent =
+        entries.length;
+
+    document.getElementById("eligibleCount").textContent =
+        eligible.length;
+
+    document.getElementById("removedCount").textContent =
+        removedCount;
+}
+
+// ===============================
+// วาดวงล้อ
+// ===============================
+
+function drawWheel() {
+
+    ctx.clearRect(0, 0, 600, 600);
+
+    if (entries.length === 0) {
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 28px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("ไม่มีรายการ", 300, 300);
+
+        return;
+    }
+
+    const cx = 300;
+    const cy = 300;
+    const radius = 285;
+
+    const angle = Math.PI * 2 / entries.length;
+
+    entries.forEach((item, i) => {
+
+        const start = rotation + i * angle;
+        const end = start + angle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+
+        ctx.translate(cx, cy);
+        ctx.rotate(start + angle / 2);
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 19px Arial";
+
+        ctx.fillText(item, radius - 18, 0);
+
+        ctx.restore();
+
+    });
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 35, 0, Math.PI * 2);
+
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+
+    ctx.strokeStyle = "#333";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+}
+
+// ===============================
+// ระบบสุ่ม
+// ===============================
+
+function secureRandom(max) {
+
+    const range = 0x100000000;
+    const limit = range - (range % max);
+
+    const array = new Uint32Array(1);
+
+    do {
+        crypto.getRandomValues(array);
+    } while (array[0] >= limit);
+
+    return array[0] % max;
+}
+
+// ===============================
+// หมุนวงล้อ
+// ===============================
+
+function spinWheel() {
+
+    if (spinning || pendingWinner !== null) return;
+
+    if (entries.length === 0) {
+
+        alert("ไม่มีรายการให้สุ่ม");
+        return;
+    }
+
+    // กรองหมายเลขห้ามชนะ
+    const eligible = entries.filter(
+        item => !excluded.includes(item)
+    );
+
+    if (eligible.length === 0) {
+
+        alert("ไม่มีหมายเลขที่สามารถสุ่มได้แล้ว");
+        return;
+    }
+
+    // สุ่มเฉพาะหมายเลขที่อนุญาต
+    const winner = eligible[secureRandom(eligible.length)];
+
+    const winnerIndex = entries.indexOf(winner);
+
+    const angle = Math.PI * 2 / entries.length;
+
+    // ตำแหน่งหยุดตรงตัวชี้
+    const target = -(
+        winnerIndex * angle + angle / 2
+    );
+
+    const current = rotation % (Math.PI * 2);
+
+    let difference = target - current;
+
+    while (difference < 0) {
+        difference += Math.PI * 2;
+    }
+
+    const startRotation = rotation;
+
+    const finalRotation =
+        rotation + Math.PI * 2 * 6 + difference;
+
+    const duration = 5000;
+
+    const startTime = performance.now();
+
+    spinning = true;
+
+    document.getElementById("spinBtn").disabled = true;
+
+    document.getElementById("result").textContent =
+        "กำลังหมุน...";
+
+    function animate(now) {
+
+        const progress = Math.min(
+            (now - startTime) / duration,
+            1
+        );
+
+        const ease = 1 - Math.pow(1 - progress, 4);
+
+        rotation =
+            startRotation +
+            (finalRotation - startRotation) * ease;
+
+        drawWheel();
+
+        if (progress < 1) {
+
+            requestAnimationFrame(animate);
+
+        } else {
+
+            rotation = finalRotation % (Math.PI * 2);
+
+            drawWheel();
+
+            spinning = false;
+
+            document.getElementById("spinBtn").disabled = false;
+
+            // ตรวจสอบหมายเลขห้ามชนะอีกครั้ง
+            if (
+                excluded.includes(winner) ||
+                !entries.includes(winner)
+            ) {
+                document.getElementById("result").textContent =
+                    "เกิดข้อผิดพลาด กรุณาสุ่มใหม่";
+                return;
+            }
+
+            // เก็บผู้ชนะรอยืนยัน
+            pendingWinner = winner;
+
+            document.getElementById("result").textContent =
+                "🎉 ผู้ชนะ: " + winner;
+
+            showDialog(winner);
+
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// ===============================
+// แสดง Dialog
+// ===============================
+
+function showDialog(winner) {
+
+    document.getElementById("winnerNumber").textContent =
+        winner;
+
+    document.getElementById("winnerDialog").style.display =
+        "flex";
+}
+
+// ===============================
+// ยืนยันและลบผู้ชนะ
+// ===============================
+
+function confirmWinner() {
+
+    if (pendingWinner === null) return;
+
+    // ลบเฉพาะหมายเลขที่ชนะ
+    const winner = pendingWinner;
+
+    entries = entries.filter(
+        item => item !== winner
+    );
+
+    removedCount++;
+
+    pendingWinner = null;
+
+    // อัปเดตกล่องรายการทันที
+    document.getElementById("entries").value =
+        entries.join("\n");
+
+    // วาดวงล้อใหม่
+    rotation = 0;
+
+    drawWheel();
+
+    updateCounter();
+
+    // ปิด Dialog
+    document.getElementById("winnerDialog").style.display =
+        "none";
+
+    document.getElementById("result").textContent =
+        "นำหมายเลข " + winner + " ออกจากรายการแล้ว";
+
+}
+
+// ===============================
+// รีเซ็ตรายการ
+// ===============================
+
+function resetWheel() {
+
+    if (spinning || pendingWinner !== null) return;
+
+    const confirmReset = confirm(
+        "ต้องการรีเซ็ตรายการกลับไปเป็นรายการเริ่มต้นหรือไม่?"
+    );
+
+    if (!confirmReset) return;
+
+    entries = [...originalEntries];
+
+    document.getElementById("entries").value =
+        entries.join("\n");
+
+    removedCount = 0;
+    rotation = 0;
+
+    drawWheel();
+    updateCounter();
+
+    document.getElementById("result").textContent =
+        "พร้อมสุ่ม!";
+}
+
+// ===============================
+// ตรวจจับการแก้ไขรายการอัตโนมัติ
+// ===============================
+
+document.getElementById("entries").addEventListener(
+    "input",
+    readEntries
+);
+
+// ===============================
+// เริ่มต้นระบบ
+// ===============================
+
+entries = document.getElementById("entries")
+    .value
+    .split(/\r?\n/)
+    .map(x => x.trim())
+    .filter(x => x !== "");
+
+originalEntries = [...entries];
+
+drawWheel();
+updateCounter();
+
+</script>
+
+</body>
+</html>
